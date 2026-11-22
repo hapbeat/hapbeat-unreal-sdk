@@ -96,7 +96,7 @@ Collision / Sequence / Tick Emitter は `Hapbeat Trigger Component` を基底に
 | --- | --- | --- |
 | `Apply Stream Gain Modulation (Hapbeat)` | `Modulator` | authored baseline Gain に倍率を掛ける。実際に送る Gain は `clamp(baseline × Modulator, 0, 1)`。`0` は無音、`1` は authored Gain。baseline が 1 未満の Clip は `1` を超える倍率で強くできるが、最終値の上限は `1`。 |
 | `Set Stream Pan (Hapbeat)` | `New Pan` | `-1` 左、`0` 中央、`+1` 右へ設定する。mono Clip も送信前に stereo 化されるため、再生中に変更できる。 |
-| `Set Stream Playback Rate (Hapbeat)` | `New Rate` | 再生速度を `0.25`〜`4` で設定する。`1` は authored のまま、`0.8` なら 100 Hz の Clip が 80 Hz になる（周波数も長さも速度に比例）。PC 側で再サンプリングするため、デバイス・通信仕様の対応は不要。現在値は `Get Stream Playback Rate (Hapbeat)` で取得できる。 |
+| `Set Stream Playback Rate (Hapbeat)` | `New Rate` | 再生速度を `0.25`〜`4` で設定する。`1` は authored のまま、`0.8` なら 100 Hz の Clip が 80 Hz になる（周波数は速度に比例し、長さは速度に反比例する。0.8 なら 1.25 倍の長さ）。PC 側で再サンプリングするため、デバイス・通信仕様の対応は不要。現在値は `Get Stream Playback Rate (Hapbeat)` で取得できる。 |
 | `Set Stream Loop (Hapbeat)` | `Loop` | 再生中 stream の loop を切り替える。 |
 | `Get Stream Loop (Hapbeat)` | なし | 現在の loop 設定を返す。 |
 | `Stop Stream Playback (Hapbeat)` | なし | この handle の stream だけを停止する。 |

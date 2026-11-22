@@ -15,6 +15,7 @@
 ## 収録ドキュメント
 
 - [getting-started.md](./getting-started.md) — プラグイン導入と BasicExample の最小疎通確認
+- [unreal-build.md](./unreal-build.md) — ソース版（git clone）の SDK を Windows の C++ プロジェクトに組み込むビルド手順と、C++ から SDK を使うための Build.cs の設定
 - [basic-example.md](./basic-example.md) — Stream と Fire（Command）を試す同梱サンプルレベル
 - [event-map-and-playback.md](./event-map-and-playback.md) — Event Map の作成と Blueprint / C++ からの再生
 - [cpp-api.md](./cpp-api.md) — C++ から Event Map と直接送信 API を使う

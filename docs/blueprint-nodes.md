@@ -94,7 +94,7 @@ Collision / Sequence / Tick Emitter は `Hapbeat Trigger Component` を基底に
 
 | node | 入力 | 結果・使いどころ |
 | --- | --- | --- |
-| `Apply Stream Gain Modulation (Hapbeat)` | `Modulator` | authored baseline Gain に倍率を掛ける。`0` は無音、`1` は authored Gain、最大 `2`。 |
+| `Apply Stream Gain Modulation (Hapbeat)` | `Modulator` | authored baseline Gain に倍率を掛ける。実際に送る Gain は `clamp(baseline × Modulator, 0, 1)`。`0` は無音、`1` は authored Gain。baseline が 1 未満の Clip は `1` を超える倍率で強くできるが、最終値の上限は `1`。 |
 | `Set Stream Pan (Hapbeat)` | `New Pan` | `-1` 左、`0` 中央、`+1` 右へ設定する。mono Clip も送信前に stereo 化されるため、再生中に変更できる。 |
 | `Set Stream Playback Rate (Hapbeat)` | `New Rate` | 再生速度を `0.25`〜`4` で設定する。`1` は authored のまま、`0.8` なら 100 Hz の Clip が 80 Hz になる（周波数も長さも速度に比例）。PC 側で再サンプリングするため、デバイス・通信仕様の対応は不要。現在値は `Get Stream Playback Rate (Hapbeat)` で取得できる。 |
 | `Set Stream Loop (Hapbeat)` | `Loop` | 再生中 stream の loop を切り替える。 |
@@ -178,6 +178,8 @@ Parameter Binding は連続した stream の値を変え、Tick Emitter は操�
 | `Is Device Alive (Hapbeat)` | bool | 少なくとも一台が PONG に応答中か。 |
 | `Is Streaming (Hapbeat)` | bool | 少なくとも一つの endpoint stream session が動作中か。 |
 | `Get Active Stream Playback (Hapbeat)` | handle | 最初の active source を返す。source 固有の制御には再生時の戻り値を保存する。 |
+| `Get Stream Endpoints (Hapbeat)` | 配列 | 機体ごとの address・ip・port・stream の世代（`Unknown` / `Gen1` / `Gen2`）・lease の状態（`None` / `Valid` / `Unavailable` / `Superseded`）・CAPS の generation（`-1` は未取得、`0` は申告なし）を返す。stream が鳴らない理由を `Get Stream Deferred Reason (Hapbeat)` と合わせて調べる時に使う。 |
+| `On Stream Endpoint Changed (Hapbeat)` | 機体の情報 | 機体の stream の世代か lease の状態が変わった時に発生。 |
 
 ## 7\. Target を扱う node
 

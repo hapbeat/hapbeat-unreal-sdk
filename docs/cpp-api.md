@@ -173,7 +173,7 @@ Target の意味と構成別の使い分けは[ターゲティング](./targetin
 
 | 関数 | 効果 |
 | --- | --- |
-| `ApplyGainModulation(Value)` | entry の baseline Gain に `Value` を掛け、0〜2 に制限して即時反映する。 |
+| `ApplyGainModulation(Value)` | entry の baseline Gain に `Value` を掛け、結果を 0〜1 に制限して即時反映する（`Value` 自体は制限しないので、baseline が 1 未満の Clip は 1 を超える `Value` で強くできるが、最終値の上限は 1）。 |
 | `SetPan(Value)` | Stream の左右バランスを `-1`〜`1` で設定する。 |
 | `SetPlaybackRate(Value)` / `GetPlaybackRate()` | Stream の再生速度（= ピッチ）を `0.25`〜`4` で設定・取得する。`1` で authored のまま。 |
 | `SetLoop(bLoop)` | loop の有無を切り替える。 |
@@ -233,10 +233,10 @@ RIFF/WAVE の PCM16 を読み込みます。ParseWav は失敗時 false と OutE
 - `EHapbeatStreamPlaybackStatus`: `Deferred` / `Active` / `Stopped`。
 - `EHapbeatStreamDeferredReason`: `None` / `NoResolvedEndpoint`（target に一致する機体が無い）/ `UnknownClass`（機体の stream の世代がまだ分からない）/ `LeaseUnavailable`（機体が lease を出していない）/ `Superseded`（別の送信元が stream を取った）。一致する機体の理由が分かれる時は `Superseded` > `LeaseUnavailable` > `UnknownClass` > `NoResolvedEndpoint` の順で 1 つを返し、1 台でも再生していれば Playback は `Active` です。遅延時間や device エラーコードは含みません。
 - `EHapbeatStreamClass`: `Unknown` / `Gen1`（ファームウェア 0.5.0 より前）/ `Gen2`。`EHapbeatStreamLeaseState`: `None` / `Valid` / `Unavailable` / `Superseded`。`UHapbeatSubsystem::GetStreamEndpoints()` が機体ごとの `FHapbeatStreamEndpointInfo`（address・ip・port・class・lease・CAPS の generation。CAPS は -1 が未取得、0 が申告なし）を返し、class か lease が変わると `OnStreamEndpointChanged` が呼ばれます。
-- `EHapbeatCollisionEvent`: `Hit` / `BeginOverlap`。`EHapbeatGainMode`: `Fixed` / `VelocityScaled`。速度単位は cm/s、正規化は `clamp((speed - VelocityThreshold) / (MaxVelocity - VelocityThreshold), 0, 1)`、曲線未設定は線形です。
+- `EHapbeatCollisionEvent`: `Hit` / `BeginOverlap`。`EHapbeatGainMode`: `Fixed` / `VelocityScaled`。速度単位は cm/s。`VelocityScaled` では `VelocityThreshold` 未満の速度は発火せず、発火した速度は `clamp(speed / MaxVelocity, 0, 1)` に正規化します（`VelocityThreshold` は発火の下限で、正規化の起点ではありません）。曲線未設定は線形です。
 - `EHapbeatBindingSource`: `LocalPositionX` / `LocalPositionY` / `LocalPositionZ`（cm）、`VelocityMagnitude` / `PositionDeltaMagnitude`（cm/s）、`AngularVelocityMagnitude`（deg/s）、`External`（SetValue 入力）。
 - `EHapbeatBindingCurve`: `Linear` は t、`EaseIn` は t²、`EaseOut` は 1−(1−t)²、`Exponential` は (exp(3t)−1)/(exp(3)−1)、`Custom` は CustomCurve の値（未設定は線形）。t は InputMin..InputMax を 0..1 に制限した入力です。
-- `EHapbeatBindingOutput`: `StreamGain` / `StreamPan`。曲線結果を OutputMin..OutputMax に変換します。Gain は baseline × 出力を 0..2 に制限、Pan は出力を −1..1 に制限します。
+- `EHapbeatBindingOutput`: `StreamGain` / `StreamPan`。曲線結果を OutputMin..OutputMax に変換します。Gain は baseline × 出力を 0..1 に制限、Pan は出力を −1..1 に制限します。
 - `EHapbeatTickAxis`: `X` / `Y` / `Magnitude`（Vector2D の長さ）。`EHapbeatTickMode`: `AbsolutePosition` は固定目盛り通過、`AccumulatedMotion` は前回の基準からの移動量。TickThreshold の単位は入力値と同じです。0 は値の変化ごと、1 回の入力で最大 64 tick。Cooldown により発火数が抑えられることがあります。
 
 ## ヘッダーの参照先

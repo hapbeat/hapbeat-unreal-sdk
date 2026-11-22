@@ -56,7 +56,7 @@ Hapbeat SDK が Unreal Editor に追加する設定画面・asset 作成・診�
 
 ## Content Browser
 
-Content Browser で右クリックし、`Create → Hapbeat` から次の asset を作成できます。
+Content Browser の **Add**（または空いている所を右クリック）→ **Hapbeat** から、次の asset を作成できます。
 
 | Asset | クラス | 用途 |
 | --- | --- | --- |
@@ -71,10 +71,11 @@ Actor の `Add Component` で `Hapbeat` を検索すると、SDK の component �
 
 | Component | 用途 |
 | --- | --- |
-| `Hapbeat Trigger Component` | Event Map entry を任意のタイミングで Fire / Stop する基本 component。 |
-| `Hapbeat Collision Trigger Component` | Hit または Begin Overlap から発火する。 |
-| `Hapbeat Sequence Component` | Start / loop / stop の 3 段階の触覚を扱う。 |
+| `Hapbeat Collision Trigger` | Hit または Begin Overlap から発火する。 |
+| `Hapbeat Sequence` | Start / loop / stop の 3 段階の触覚を扱う。 |
 | `Hapbeat Tick Emitter` | 連続値の閾値通過ごとに tick を発火する。 |
 | `Hapbeat Parameter Binding` | Actor、UI、外部値を Stream Gain または Pan へ反映する。 |
+
+`Hapbeat Trigger Component`（`UHapbeatTriggerComponent`）は Add Component には出ない C++ の基底クラスです。Blueprint で entry を 1 回鳴らすには `Play Event (Hapbeat)` ノードを使います。
 
 各 component のプロパティ・Blueprint node・C++ 関数は[Blueprint ノード](./blueprint-nodes.md)と[C++ API](./cpp-api.md)を参照してください。

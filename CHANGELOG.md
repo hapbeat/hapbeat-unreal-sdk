@@ -11,6 +11,7 @@ Hapbeat Unreal Engine SDK の主要な変更点をまとめます。
 
 ### 追加
 - `EHapbeatBindingOutput::StreamRate`（DEC-113）: `UHapbeatParameterBinding` が出力の値をそのまま再生速度（`SetPlaybackRate`、0.25〜4）として書く。既存の `StreamGain`・`StreamPan` の値の順は変えていない。
+- `SetPlaybackRate` は NaN・無限大を 1 にする（今までは 4 になっていた）。
 - `UHapbeatTriggerComponent::SetStreamPlaybackRate`（Blueprint: `Set Trigger Stream Playback Rate (Hapbeat)`）: trigger が開始した再生中の Stream Clip の再生速度を変える（`SetStreamPan` と同じ形）。
 
 ### 修正

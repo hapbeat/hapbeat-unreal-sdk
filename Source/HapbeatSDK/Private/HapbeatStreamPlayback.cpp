@@ -44,7 +44,8 @@ void UHapbeatStreamPlayback::SetPan(float NewPan)
 
 void UHapbeatStreamPlayback::SetPlaybackRate(float NewRate)
 {
-	PlaybackRate = FMath::Clamp(NewRate, 0.25f, 4.0f);
+	// FMath::Clamp passes NaN through as the upper bound (4): a non-finite rate plays as authored.
+	PlaybackRate = FMath::IsFinite(NewRate) ? FMath::Clamp(NewRate, 0.25f, 4.0f) : 1.0f;
 	GetMirror()->PlaybackRate.store(PlaybackRate, std::memory_order_relaxed);
 }
 

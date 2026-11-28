@@ -84,6 +84,7 @@ Collision / Sequence / Tick Emitter は `Hapbeat Trigger Component` を基底に
 | `Stop Trigger (Hapbeat)` | なし | この trigger が開始した entry を停止する。 |
 | `Set Trigger Gain Multiplier (Hapbeat)` | `Gain Multiplier` | trigger が保持する再生中 Stream Clip の Gain を即時更新する。 |
 | `Set Trigger Stream Pan (Hapbeat)` | `Pan` | trigger が保持する再生中 Stream Clip の Pan を即時更新する。 |
+| `Set Trigger Stream Playback Rate (Hapbeat)` | `New Rate` | trigger が保持する再生中 Stream Clip の再生速度（`0.25`〜`4`）を即時更新する。周波数と長さが一緒に変わる。 |
 | `Get Trigger Playback (Hapbeat)` | なし | component が開始した Stream Playback handle を返す。 |
 
 `On Trigger Fired (Hapbeat)` は有効状態・entry 解決・cooldown の判定を通過した発火要求で発生します。SFX / VFX を同じ判定につなげられますが、デバイスへの到達や再生成功を保証する通知ではありません。
@@ -118,7 +119,7 @@ Collision / Sequence / Tick Emitter は `Hapbeat Trigger Component` を基底に
 -   `Source Property = External`: Blueprint から値を渡す設定。UMG Slider に使います。
 -   `Input Min` / `Input Max`: 入力範囲。
 -   `Curve Type` / `Custom Curve`: 入力から出力への変換。
--   `Output Parameter`: `Stream Gain` または `Stream Pan`。
+-   `Output Parameter`: `Stream Gain`・`Stream Pan`・`Stream Rate` のどれか。`Stream Rate` は出力の値をそのまま再生速度（`0.25`〜`4`、`1` = authored のまま）として使う。
 -   `Output Min` / `Output Max`: 出力範囲。
 -   `Target Trigger`: 反映先の Stream Clip trigger。Actor に stream が複数ある場合は指定します。
 

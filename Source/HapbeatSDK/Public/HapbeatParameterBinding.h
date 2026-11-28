@@ -61,6 +61,12 @@ enum class EHapbeatBindingOutput : uint8
 	StreamGain UMETA(DisplayName = "Stream Gain"),
 	/** Stereo pan (-1..+1). Ignored for mono clips. */
 	StreamPan UMETA(DisplayName = "Stream Pan"),
+	/**
+	 * Playback rate (pitch, 0.25..4): the output range is the rate itself (1 = as authored,
+	 * 2 = an octave up in half the time). Frequency and length change together
+	 * (contracts sdk-multi-stream.md §5.11). Values outside 0.25..4 are clamped.
+	 */
+	StreamRate UMETA(DisplayName = "Stream Rate"),
 };
 
 /**
@@ -68,7 +74,8 @@ enum class EHapbeatBindingOutput : uint8
  * onto the subsystem's active StreamClip playback for continuous haptic
  * modulation. Each tick it reads the source, normalizes it into 0..1 against
  * [InputMin, InputMax], applies the curve, lerps into [OutputMin, OutputMax],
- * and writes the result to Gain (ApplyGainModulation) or Pan (SetPan) on the
+ * and writes the result to Gain (ApplyGainModulation), Pan (SetPan) or the playback
+ * rate (SetPlaybackRate) on the
  * active UHapbeatStreamPlayback. No engine audio is involved — modulation
  * happens entirely on the SDK side just before samples hit the wire.
  *
@@ -178,7 +185,7 @@ private:
 	/** raw -> clamp01((raw-InputMin)/(InputMax-InputMin)) -> curve -> lerp(OutputMin,OutputMax). Updates Current*. */
 	float ComputeOutput(float Raw);
 
-	/** Apply Out to the subsystem's active playback (StreamGain => ApplyGainModulation, StreamPan => SetPan). */
+	/** Apply Out to the subsystem's active playback (StreamGain => ApplyGainModulation, StreamPan => SetPan, StreamRate => SetPlaybackRate). */
 	void WriteToActivePlayback(float Out);
 
 	/**

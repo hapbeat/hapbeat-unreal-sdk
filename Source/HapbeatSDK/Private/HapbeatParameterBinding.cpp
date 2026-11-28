@@ -11,6 +11,10 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 
+// The values are saved in assets: a new output is added at the end, never in between.
+static_assert(static_cast<uint8>(EHapbeatBindingOutput::StreamGain) == 0 && static_cast<uint8>(EHapbeatBindingOutput::StreamPan) == 1
+	&& static_cast<uint8>(EHapbeatBindingOutput::StreamRate) == 2, "EHapbeatBindingOutput values are serialized");
+
 UHapbeatParameterBinding::UHapbeatParameterBinding()
 {
 	// Per-frame evaluation: read source -> map -> write to the active playback.
@@ -168,6 +172,10 @@ void UHapbeatParameterBinding::WriteToActivePlayback(float Out)
 	case EHapbeatBindingOutput::StreamPan:
 		// Pan is a position (-1..+1), not a multiplier — set directly (clamped inside).
 		Pb->SetPan(Out);
+		break;
+	case EHapbeatBindingOutput::StreamRate:
+		// A rate, not a multiplier: the output range is the rate (clamped to 0.25..4 inside).
+		Pb->SetPlaybackRate(Out);
 		break;
 	}
 }

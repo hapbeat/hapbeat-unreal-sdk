@@ -349,6 +349,17 @@ void UHapbeatTriggerComponent::SetStreamPan(float NewPan)
 	}
 }
 
+void UHapbeatTriggerComponent::SetStreamPlaybackRate(float NewRate)
+{
+	if (UHapbeatStreamPlayback* Playback = StoredPlayback.Get())
+	{
+		if (Playback->IsActive())
+		{
+			Playback->SetPlaybackRate(NewRate);
+		}
+	}
+}
+
 UHapbeatStreamPlayback* UHapbeatTriggerComponent::GetActivePlayback() const
 {
 	return StoredPlayback.Get();

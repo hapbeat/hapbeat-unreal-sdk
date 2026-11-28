@@ -123,6 +123,20 @@ void FHapbeatStreamer::TryResplice(int32 SourceIndex, double RequestedAtSeconds,
 		FSource& Other = Sources[Index];
 		const double Rate = FMath::Clamp(
 			static_cast<double>(Other.Mirror->PlaybackRate.load(std::memory_order_relaxed)), 0.25, 4.0);
+		// Where the first re-sent chunk began, if this source was mixed in all of them (§5.11).
+		bool bRecorded = false;
+		double RecordedFrame = 0.0;
+		if (Index != SourceIndex && Blocks <= Other.BlockStartCount)
+		{
+			Other.BlockStartHead = (Other.BlockStartHead - Blocks + FSource::BlockStartCapacity) % FSource::BlockStartCapacity;
+			Other.BlockStartCount -= Blocks;
+			RecordedFrame = Other.BlockStarts[Other.BlockStartHead];
+			bRecorded = true;
+		}
+		else
+		{
+			Other.BlockStartCount = 0;
+		}
 		if (Index == SourceIndex)
 		{
 			// The new source enters at its start, never part way into it.
@@ -139,6 +153,12 @@ void FHapbeatStreamer::TryResplice(int32 SourceIndex, double RequestedAtSeconds,
 				: (From - Other.JoinedAtSeconds) * static_cast<double>(SampleRate) * Rate;
 			continue;
 		}
+		if (bRecorded)
+		{
+			Other.ReadFrame = RecordedFrame;
+			continue;
+		}
+		// Not mixed in every re-sent chunk: assume the rate it plays at now.
 		const int32 NumFrames = Other.Pcm16.Num() / SrcBytesPerFrame;
 		double Position = Other.ReadFrame - RewindOutputFrames * Rate;
 		if (Position < 0.0)
@@ -330,6 +350,9 @@ void FHapbeatStreamer::Tick(double NowSeconds)
 			{
 				return static_cast<float>(ReadPcm16Le(Base + (Frame * Channels + Channel) * 2));
 			};
+			Source.BlockStarts[Source.BlockStartHead] = Source.ReadFrame;
+			Source.BlockStartHead = (Source.BlockStartHead + 1) % FSource::BlockStartCapacity;
+			Source.BlockStartCount = FMath::Min(Source.BlockStartCount + 1, FSource::BlockStartCapacity);
 			bool bFinished = false;
 			for (int32 OutFrame = 0; OutFrame < FramesPerChunk; ++OutFrame)
 			{

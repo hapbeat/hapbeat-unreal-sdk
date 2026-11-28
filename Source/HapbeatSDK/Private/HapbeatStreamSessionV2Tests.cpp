@@ -2378,6 +2378,72 @@ bool FHapbeatGen2RespliceTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------
+// Re-splice with a playback rate (sdk-multi-stream.md §5.11, §6.14)
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHapbeatGen2RespliceRateTest,
+	"Hapbeat.Streaming.Gen2.RespliceRate",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FHapbeatGen2RespliceRateTest::RunTest(const FString& Parameters)
+{
+	using namespace HapbeatStreamSessionV2Test;
+	// A (a frame-index ramp, so a sample shows where it was read) plays at rate 1 for the
+	// first blocks sent ahead and at rate 2 for the later ones. A re-splice must put it back
+	// where the first re-sent block began, not "blocks x length x the current rate".
+	const FHapbeatStreamLeaseIdentity Lease(0x5912, 7);
+	FStreamerCapture Capture;
+	uint32 NextGeneration = 1;
+	auto MirrorA = MakeShared<FHapbeatStreamGainMirror, ESPMode::ThreadSafe>();
+	MirrorA->bLoop.store(true);
+	auto MirrorB = MakeShared<FHapbeatStreamGainMirror, ESPMode::ThreadSafe>();
+	FHapbeatStreamer Streamer(16000, 2, TEXT("player_1"), MirrorA, []() { return static_cast<uint16>(3); },
+		Capture.Sink(), 0.05f, EHapbeatStreamWireFormat::SessionV2, FHapbeatStreamSessionIdentity(Lease, 1),
+		[&NextGeneration]() { return ++NextGeneration; });
+	Streamer.AddSource(FGuid::NewGuid(), MakeRampPcm(16000), MirrorA);
+	Streamer.Start(0.0);
+	Streamer.Tick(0.0);                  // blocks due 0..50 ms at rate 1
+	MirrorA->PlaybackRate.store(2.0f, std::memory_order_relaxed);
+	Streamer.Tick(0.02);                 // blocks due 50..70 ms at rate 2
+	TArray<int32> OldBlockStarts;
+	for (const TArray<uint8>& Packet : Capture.Packets)
+	{
+		if (Packet[3] == FHapbeatProtocol::CmdStreamData)
+		{
+			OldBlockStarts.Add(static_cast<int32>(DataSample(Packet, 0, 0)));
+		}
+	}
+	const int32 BeforeAdd = Capture.Packets.Num();
+	// Requested at 21 ms: 49 ms queued after it, so the blocks from 20 ms on are re-sent.
+	Streamer.AddSource(FGuid::NewGuid(), MakeSessionTestPcm(1000, 1600), MirrorB, 0.0, 0.021, 0.021);
+	Streamer.Tick(0.021);
+	Streamer.SendEnd();
+
+	const TArray<uint8>* FirstResent = nullptr;
+	for (int32 Index = BeforeAdd; Index < Capture.Packets.Num(); ++Index)
+	{
+		if (Capture.Packets[Index][3] == FHapbeatProtocol::CmdStreamData)
+		{
+			FirstResent = &Capture.Packets[Index];
+			break;
+		}
+	}
+	// Block k is due at k x 10 ms; the re-sent blocks start with block 2 (due at 20 ms), whatever
+	// the send-ahead rounding made the number of blocks sent.
+	const int32 Sent = OldBlockStarts.Num();
+	AddInfo(FString::Printf(TEXT("%d blocks sent before the re-splice"), Sent));
+	if (TestTrue(TEXT("blocks at both rates were sent before the re-splice"), Sent >= 7)
+		&& TestNotNull(TEXT("re-sent blocks follow"), FirstResent))
+	{
+		TestEqual(TEXT("blocks at rate 1 advance one block length, at rate 2 two"),
+			OldBlockStarts[Sent - 1] - OldBlockStarts[Sent - 2], 2 * (OldBlockStarts[1] - OldBlockStarts[0]));
+		TestEqual(TEXT("A restarts exactly where the block due at 20 ms began"),
+			static_cast<int32>(DataSample(*FirstResent, 0, 0)), OldBlockStarts[2]);
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 // One-motor receiver: mixed without pan (sdk-multi-stream.md §6.15, §7 case 12)
 // ---------------------------------------------------------------------------
 

@@ -214,7 +214,7 @@ entry picker — see below).
   MinVelocity = 0, float MaxVelocity = 10)`, `FireWithCurve(float Value,
   UCurveFloat* Curve)`, `Stop()`, `SetGainMultiplier(float)` (pushes live to
   an active Stream Clip playback — a plain field write to `GainMultiplier`
-  does NOT), `SetStreamPan(float)`, `GetActivePlayback()` (this trigger's own
+  does NOT), `SetStreamPan(float)`, `SetStreamPlaybackRate(float)`, `GetActivePlayback()` (this trigger's own
   handle; `nullptr` for Command). Also `bTriggerEnabled`, `Cooldown` (seconds,
   unscaled real time), `GainMultiplier` (0..2), `bVerboseLog`, and the
   `OnFired` delegate (fire *request* passed the enabled/entry/cooldown
@@ -248,7 +248,8 @@ entry picker — see below).
   kinematic/grabbed actors — or `External`) → normalized
   `[InputMin,InputMax]` → `CurveType` (`Linear`/`EaseIn`/`EaseOut`/
   `Exponential`/`Custom`) → `[OutputMin,OutputMax]` → `OutputParameter`
-  (`StreamGain` → `ApplyGainModulation`, `StreamPan` → `SetPan`).
+  (`StreamGain` → `ApplyGainModulation`, `StreamPan` → `SetPan`, `StreamRate` →
+  `SetPlaybackRate`, the output used as the rate itself, 0.25..4).
   `SetValue(float)` pushes an `External` value (route a UMG slider's
   `OnValueChanged` here); `EvaluateNow()` runs one read-modulate-write
   immediately — `UHapbeatTriggerComponent` already calls this for every

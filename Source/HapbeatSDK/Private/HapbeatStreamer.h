@@ -138,6 +138,16 @@ private:
 		float LastGainR = 0.0f;
 		/** False until the first mixed chunk: a new source starts at its gains without a ramp (§5.7). */
 		bool bHasLastGains = false;
+		/**
+		 * ReadFrame at the start of each of the last chunks mixed (a ring). A re-splice puts the
+		 * source back exactly where the first re-sent chunk began (sdk-multi-stream.md §5.11,
+		 * §6.14): with a playback rate, chunks x length x the current rate is not what it
+		 * advanced if the rate changed meanwhile.
+		 */
+		static constexpr int32 BlockStartCapacity = 64;
+		double BlockStarts[BlockStartCapacity] = {};
+		int32 BlockStartHead = 0;
+		int32 BlockStartCount = 0;
 		TSharedRef<FHapbeatStreamGainMirror, ESPMode::ThreadSafe> Mirror;
 
 		FSource(const FGuid& InSourceId, TArray<uint8>&& InPcm16,

@@ -186,6 +186,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Hapbeat", meta = (DisplayName = "Set Trigger Stream Pan (Hapbeat)"))
 	void SetStreamPan(float NewPan);
 
+	/**
+	 * Set the playback rate (pitch) of the active StreamClip playback live, [0.25, 4]
+	 * (imperative counterpart to a StreamRate ParameterBinding). Frequency and length
+	 * change together. No-op if nothing is streaming.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hapbeat", meta = (DisplayName = "Set Trigger Stream Playback Rate (Hapbeat)"))
+	void SetStreamPlaybackRate(float NewRate);
+
 	/** Active StreamClip playback handle this trigger started, or nullptr. */
 	UFUNCTION(BlueprintPure, Category = "Hapbeat", meta = (DisplayName = "Get Trigger Playback (Hapbeat)"))
 	UHapbeatStreamPlayback* GetActivePlayback() const;

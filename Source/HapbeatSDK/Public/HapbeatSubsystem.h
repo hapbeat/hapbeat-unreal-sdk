@@ -274,7 +274,7 @@ public:
 	 * (GC / render / physics) cannot starve the device's ring buffer.
 	 *
 	 * @param Clip         The PCM16 clip (mono or stereo). Null / empty => warn + nullptr.
-	 * @param BaselineGain Frozen author gain (entry.gain x manifest.intensity). 0..2.
+	 * @param BaselineGain Frozen author gain (entry.gain x manifest.intensity). 0 or more, no upper limit.
 	 * @param InitialGain  Initial modulator; Gain starts at Baseline x InitialGain.
 	 * @param Target       Address filter ("" = broadcast).
 	 * @param bLoop        Loop the clip until StopStream() / handle Stop().
@@ -495,8 +495,6 @@ private:
 	 * covered without a second voice.
 	 */
 	void PlayRepeated(const FString& EventId, float Gain, const FString& Target, float Pan, int32 Repeat, float IntervalMs);
-	/** Play gain on the wire: as given, with no upper limit; NaN, infinity and negative values are 0. */
-	static float SanitizePlayGain(float Gain);
 	/**
 	 * Record a PONG-confirmed exact endpoint (migrating one unambiguous expired
 	 * route/address, together with its END time and stream class/lease state).

@@ -266,15 +266,7 @@ void UHapbeatSubsystem::Play(const FString& EventId, float Gain, const FString& 
 {
 	const FString ResolvedTarget = UHapbeatTargetLibrary::ResolveTarget(Target, OverridePlayer, OverrideGroup);
 	SendCommandPacket(FHapbeatProtocol::BuildPlay(NextSeq(), EventId, ResolvedTarget, 0,
-		SanitizePlayGain(Gain), FMath::Clamp(Pan, -1.0f, 1.0f)), ResolvedTarget);
-}
-
-float UHapbeatSubsystem::SanitizePlayGain(float Gain)
-{
-	// No upper limit: gain 1 is the level the Kit stores the clip at and above 1
-	// is louder, the same rule as a stream's gain (FIRE and stream of one entry
-	// must sound alike). Only values the device cannot use are zeroed.
-	return FMath::IsFinite(Gain) && Gain > 0.0f ? Gain : 0.0f;
+		UHapbeatDelivery::ToSendGain(Gain), FMath::Clamp(Pan, -1.0f, 1.0f)), ResolvedTarget);
 }
 
 void UHapbeatSubsystem::PlayRepeated(const FString& EventId, float Gain, const FString& Target, float Pan,
@@ -284,7 +276,7 @@ void UHapbeatSubsystem::PlayRepeated(const FString& EventId, float Gain, const F
 	// One sequence number for every copy: the device plays the first and drops
 	// the rest of a (sender, seq) it has seen (message-format.md 7.1).
 	const TArray<uint8> Packet = FHapbeatProtocol::BuildPlay(NextSeq(), EventId, ResolvedTarget, 0,
-		SanitizePlayGain(Gain), FMath::Clamp(Pan, -1.0f, 1.0f));
+		UHapbeatDelivery::ToSendGain(Gain), FMath::Clamp(Pan, -1.0f, 1.0f));
 	SendCommandPacket(Packet, ResolvedTarget);
 
 	const TSharedRef<int32> Remaining = MakeShared<int32>(

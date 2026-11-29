@@ -79,16 +79,16 @@ public:
 
 	/**
 	 * Initialise the handle for a fresh stream. BaselineGain is frozen here;
-	 * Gain starts at clamp(Baseline x InitialModulator, 0, 2); Pan resets to 0
+	 * Gain starts at Baseline x InitialModulator (UHapbeatDelivery::ToSendGain: no upper limit, NaN / infinity / negative = 0); Pan resets to 0
 	 * (center / passthrough); the stopped flag is cleared.
 	 */
 	void Init(float Baseline, float InitialModulator);
 
 	/**
-	 * Apply an external gain modulator: Gain = clamp(BaselineGain x Modulator, 0, 2).
+	 * Apply an external gain modulator: Gain = BaselineGain x Modulator, through UHapbeatDelivery::ToSendGain (no upper limit, the same rule as PLAY; NaN / infinity / negative = 0).
 	 * Single shared entry point for both the imperative trigger path and the
 	 * declarative Phase-4 ParameterBinding so the formula lives in one place.
-	 * Typical modulator range is [0, 1] (= 0..authored); up to [0, 2] for boost.
+	 * Typical modulator range is [0, 1] (= 0..authored); above 1 boosts (the mixer saturates at full scale).
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Hapbeat", meta = (DisplayName = "Apply Stream Gain Modulation (Hapbeat)"))
 	void ApplyGainModulation(float Modulator);
@@ -200,7 +200,7 @@ UFUNCTION(BlueprintPure, Category = "Hapbeat", meta = (DisplayName = "Is Stream 
 	void SetActive();
 
 private:
-	/** Live gain (= BaselineGain x modulator), clamped to [0, 2]. */
+	/** Live gain (= BaselineGain x modulator), 0 or more (UHapbeatDelivery::ToSendGain). */
 	float Gain = 1.0f;
 	/** Live pan, clamped to [-1, 1]. */
 	float Pan = 0.0f;

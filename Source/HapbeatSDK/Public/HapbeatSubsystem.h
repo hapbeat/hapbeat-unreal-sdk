@@ -140,7 +140,12 @@ public:
 	void Connect(int32 InPort = 7700, const FString& InAppName = TEXT(""));
 
 	/**
-	 * Play an event id present in the device kit. Gain is 0..1. Target "" = broadcast.
+	 * Play an event id present in the device kit. Target "" = broadcast.
+	 *
+	 * Gain is sent as given, with no upper limit: 1 plays the clip at the level
+	 * the Kit stores it, above 1 louder (the same rule as a stream's gain, so a
+	 * clip sounds the same played or streamed). NaN, infinity and negative
+	 * values are sent as 0.
 	 *
 	 * Pan is -1 (left) .. 0 (center) .. +1 (right), applied by the device as a
 	 * linear balance on the voice it starts (contracts DEC-055) -- so a FIRE
@@ -280,6 +285,13 @@ public:
 	 *                     fixes the channel count for the whole session, so a pan
 	 *                     applied afterwards would have nothing to steer.
 	 * @return Per-stream handle, or nullptr if the clip was invalid.
+	 *
+	 * Fire delivery (UHapbeatDelivery): in Fire mode a non-looping clip listed in
+	 * the FIRE table is not streamed. PLAY goes out instead (the table's event id,
+	 * the handle's starting gain and pan, this target), sent
+	 * UHapbeatDelivery::GetCommandRepeat() times with one sequence number, and the
+	 * returned handle has already finished (Stopped): writing gain, pan or rate on
+	 * it changes nothing. PlayEntry's deferred start takes the same path.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Hapbeat", meta = (DisplayName = "Play Stream Clip (Hapbeat)", AdvancedDisplay = "3"))
 	UHapbeatStreamPlayback* StreamClip(UHapbeatClip* Clip, float BaselineGain = 1.0f, float InitialGain = 1.0f,
@@ -420,6 +432,7 @@ private:
 	friend class FHapbeatStreamLegacyFallbackSubsystemTest;
 	friend class FHapbeatStreamReacquireOwnershipTest;
 	friend class FHapbeatStreamIdentityUpdateDiscoveryTest;
+	friend class FHapbeatFireDeliveryTest;
 	void SendPacket(const TArray<uint8>& Packet);
 
 	// ---- Haptic delay (PlayEntry / StopEntry only) ----
@@ -467,6 +480,22 @@ private:
 	 * (the playback is not retained in ActivePlaybacks in that case).
 	 */
 	bool StartStreamSession(UHapbeatClip* Clip, UHapbeatStreamPlayback* Playback, const FString& Target, bool bLoop);
+	/**
+	 * Fire delivery (UHapbeatDelivery::ShouldFire): when it applies, send PLAY with
+	 * the handle's current gain and pan to Target instead of streaming, mark the
+	 * handle Stopped and return true. False (nothing sent) when the clip streams.
+	 * The first substitution is logged once.
+	 */
+	bool TryFireInsteadOfStream(UHapbeatClip* Clip, UHapbeatStreamPlayback* Playback, const FString& Target, bool bLoop);
+	/**
+	 * PLAY sent Repeat times with ONE sequence number: the first now, the rest
+	 * IntervalMs apart from a core ticker (never blocking the game thread). The
+	 * device drops a repeated (sender, seq) within 500 ms, so a lost datagram is
+	 * covered without a second voice.
+	 */
+	void PlayRepeated(const FString& EventId, float Gain, const FString& Target, float Pan, int32 Repeat, float IntervalMs);
+	/** Play gain on the wire: as given, with no upper limit; NaN, infinity and negative values are 0. */
+	static float SanitizePlayGain(float Gain);
 	/**
 	 * Record a PONG-confirmed exact endpoint (migrating one unambiguous expired
 	 * route/address, together with its END time and stream class/lease state).
@@ -843,5 +872,9 @@ private:
 	TFunction<FHapbeatStreamRunnable*(const FGuid&, TArray<uint8>&&, const FString&,
 		TSharedRef<FHapbeatStreamGainMirror, ESPMode::ThreadSafe>, EHapbeatStreamWireFormat,
 		const FHapbeatStreamSessionIdentity&)> StreamRunnableFactoryForAutomationTest;
+	/** Test-only command seam: when bound, SendCommandPacket hands each PLAY / STOP / STOP_ALL here and sends nothing. */
+	TFunction<void(const TArray<uint8>&, const FString&)> CommandPacketSinkForAutomationTest;
 #endif
+	/** The first Fire substitution has been logged (once per subsystem). */
+	bool bLoggedFireSubstitution = false;
 };

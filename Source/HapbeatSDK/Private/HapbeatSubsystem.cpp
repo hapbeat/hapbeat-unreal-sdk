@@ -4,6 +4,7 @@
 #include "HapbeatProtocol.h"
 #include "HapbeatConfig.h"
 #include "HapbeatClip.h"
+#include "HapbeatDelivery.h"
 #include "HapbeatNetInterfaces.h"
 #include "HapbeatNetworkSafety.h"
 #include "HapbeatEventEntry.h"
@@ -266,7 +267,71 @@ void UHapbeatSubsystem::Play(const FString& EventId, float Gain, const FString& 
 {
 	const FString ResolvedTarget = UHapbeatTargetLibrary::ResolveTarget(Target, OverridePlayer, OverrideGroup);
 	SendCommandPacket(FHapbeatProtocol::BuildPlay(NextSeq(), EventId, ResolvedTarget, 0,
-		FMath::Clamp(Gain, 0.0f, 1.0f), FMath::Clamp(Pan, -1.0f, 1.0f)), ResolvedTarget);
+		SanitizePlayGain(Gain), FMath::Clamp(Pan, -1.0f, 1.0f)), ResolvedTarget);
+}
+
+float UHapbeatSubsystem::SanitizePlayGain(float Gain)
+{
+	// No upper limit: gain 1 is the level the Kit stores the clip at and above 1
+	// is louder, the same rule as a stream's gain (FIRE and stream of one entry
+	// must sound alike). Only values the device cannot use are zeroed.
+	return FMath::IsFinite(Gain) && Gain > 0.0f ? Gain : 0.0f;
+}
+
+void UHapbeatSubsystem::PlayRepeated(const FString& EventId, float Gain, const FString& Target, float Pan,
+	int32 Repeat, float IntervalMs)
+{
+	const FString ResolvedTarget = UHapbeatTargetLibrary::ResolveTarget(Target, OverridePlayer, OverrideGroup);
+	// One sequence number for every copy: the device plays the first and drops
+	// the rest of a (sender, seq) it has seen (message-format.md 7.1).
+	const TArray<uint8> Packet = FHapbeatProtocol::BuildPlay(NextSeq(), EventId, ResolvedTarget, 0,
+		SanitizePlayGain(Gain), FMath::Clamp(Pan, -1.0f, 1.0f));
+	SendCommandPacket(Packet, ResolvedTarget);
+
+	const TSharedRef<int32> Remaining = MakeShared<int32>(
+		FMath::Clamp(Repeat, UHapbeatDelivery::MinCommandRepeat, UHapbeatDelivery::MaxCommandRepeat) - 1);
+	if (*Remaining <= 0)
+	{
+		return;
+	}
+	const float DelaySeconds = (FMath::IsFinite(IntervalMs) ? FMath::Max(0.0f, IntervalMs) : 0.0f) / 1000.0f;
+	TWeakObjectPtr<UHapbeatSubsystem> WeakThis(this);
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda(
+		[WeakThis, Packet, ResolvedTarget, Remaining](float)
+		{
+			UHapbeatSubsystem* Self = WeakThis.Get();
+			if (Self == nullptr || Self->bShuttingDown)
+			{
+				return false;
+			}
+			Self->SendCommandPacket(Packet, ResolvedTarget);
+			return --(*Remaining) > 0;
+		}), DelaySeconds);
+}
+
+bool UHapbeatSubsystem::TryFireInsteadOfStream(UHapbeatClip* Clip, UHapbeatStreamPlayback* Playback,
+	const FString& Target, bool bLoop)
+{
+	FString EventId;
+	if (Playback == nullptr || !UHapbeatDelivery::ShouldFire(Clip, bLoop, EventId))
+	{
+		return false;
+	}
+	// The handle's gain is Baseline x modulator, the value the stream would
+	// have started at, so the FIRE is as strong as the stream it replaces.
+	PlayRepeated(EventId, Playback->GetGain(), Target, Playback->GetPan(),
+		UHapbeatDelivery::GetCommandRepeat(), UHapbeatDelivery::GetCommandRepeatIntervalMs());
+	// Already finished: nothing streams for it, so gain / pan / rate writes and
+	// Stop() on it change nothing.
+	Playback->Stop();
+	if (!bLoggedFireSubstitution)
+	{
+		bLoggedFireSubstitution = true;
+		UE_LOG(LogHapbeat, Log,
+			TEXT("Fire delivery: %s plays from the device Kit as %s; one-shot clips in the FIRE table are sent as PLAY, not streamed."),
+			*Clip->GetName(), *EventId);
+	}
+	return true;
 }
 
 void UHapbeatSubsystem::Stop(const FString& EventId, const FString& Target)
@@ -789,6 +854,12 @@ bool UHapbeatSubsystem::StartStreamSession(UHapbeatClip* Clip, UHapbeatStreamPla
 	{
 		UE_LOG(LogHapbeat, Warning, TEXT("StartStreamSession: clip is null or has no PCM data; ignoring."));
 		return false;
+	}
+
+	// Fire delivery: a listed one-shot is played from the device's Kit instead.
+	if (TryFireInsteadOfStream(Clip, Playback, Target, bLoop))
+	{
+		return true;
 	}
 
 	// The stream thread must NOT lazily Connect() itself (that touches
@@ -1835,6 +1906,13 @@ FString UHapbeatSubsystem::AppNameForWire() const
 
 void UHapbeatSubsystem::SendCommandPacket(const TArray<uint8>& Packet, const FString& ResolvedTarget)
 {
+#if WITH_DEV_AUTOMATION_TESTS
+	if (CommandPacketSinkForAutomationTest)
+	{
+		CommandPacketSinkForAutomationTest(Packet, ResolvedTarget);
+		return;
+	}
+#endif
 	if (HapbeatIsNetworkSuppressedForEditor())
 	{
 		return;

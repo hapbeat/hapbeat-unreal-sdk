@@ -21,6 +21,23 @@ public class HapbeatSDK : ModuleRules
 			"UMG",               // UWidgetComponent, the world-space (VR) surface the same Slate panel can be handed to
 		});
 
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"Json",              // the FIRE table (UHapbeatDelivery)
+		});
+
+		// The project's FIRE table (UHapbeatDelivery::GetFireTablePath) is not an asset, so the cooker leaves
+		// it out: stage it with the build when the project has one.
+		if (Target.ProjectFile != null)
+		{
+			string FireTable = System.IO.Path.Combine(Target.ProjectFile.Directory.FullName,
+				"Content", "Hapbeat", "FireTable", "HapbeatFireTable.json");
+			if (System.IO.File.Exists(FireTable))
+			{
+				RuntimeDependencies.Add("$(ProjectDir)/Content/Hapbeat/FireTable/HapbeatFireTable.json", StagedFileType.UFS);
+			}
+		}
+
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{
 			// GetAdaptersAddresses (HapbeatNetInterfaces.cpp) is the only

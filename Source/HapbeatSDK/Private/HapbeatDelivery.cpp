@@ -206,6 +206,11 @@ bool UHapbeatDelivery::ParseFireTable(const FString& Json, int32& OutVersion, FS
 	return true;
 }
 
+float UHapbeatDelivery::ToSendGain(float Gain)
+{
+	return FMath::IsFinite(Gain) && Gain > 0.0f ? Gain : 0.0f;
+}
+
 bool UHapbeatDelivery::HasFireSwitch(const TCHAR* CommandLine)
 {
 	// FParse::Param compares case-insensitively, like Unity's OrdinalIgnoreCase flag match.

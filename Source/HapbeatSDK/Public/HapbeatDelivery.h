@@ -102,6 +102,13 @@ public:
 	static bool ParseFireTable(const FString& Json, int32& OutVersion, FString& OutKit,
 		TMap<FString, FString>& OutClips, FString& OutError);
 
+	/**
+	 * Gain as it is sent, for PLAY and for a stream alike: as given, with no upper limit (1 = the clip's own
+	 * level, above 1 louder); NaN, infinity and negative values are 0. One rule for both, so the same entry at
+	 * the same gain is as strong played from the Kit as streamed.
+	 */
+	static float ToSendGain(float Gain);
+
 	/** Command-line rule: the switch is present (case-insensitive). */
 	static bool HasFireSwitch(const TCHAR* CommandLine);
 

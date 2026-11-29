@@ -2,12 +2,13 @@
 #include "HapbeatStreamPlayback.h"
 
 #include "GameFramework/Actor.h" // AActor: the playback's origin (SetOwnerActor)
+#include "HapbeatDelivery.h"      // ToSendGain: the gain rule PLAY uses too
 
 void UHapbeatStreamPlayback::Init(float Baseline, float InitialModulator)
 {
 	Id = FGuid::NewGuid();
 	BaselineGain = Baseline;
-	Gain = FMath::Clamp(Baseline * InitialModulator, 0.0f, 2.0f);
+	Gain = UHapbeatDelivery::ToSendGain(Baseline * InitialModulator);
 	Pan = 0.0f;
 	PlaybackRate = 1.0f;
 	bLoop = false;
@@ -29,8 +30,9 @@ void UHapbeatStreamPlayback::Init(float Baseline, float InitialModulator)
 void UHapbeatStreamPlayback::ApplyGainModulation(float Modulator)
 {
 	// Single source of truth for the gain formula (imperative + declarative
-	// callers both route here). Result clamped to the [0, 2] boost ceiling.
-	Gain = FMath::Clamp(BaselineGain * Modulator, 0.0f, 2.0f);
+	// callers both route here). No upper limit, the same rule as PLAY, so a
+	// clip is as strong streamed as played from the Kit (ToSendGain).
+	Gain = UHapbeatDelivery::ToSendGain(BaselineGain * Modulator);
 	GetMirror()->Gain.store(Gain, std::memory_order_relaxed);
 }
 

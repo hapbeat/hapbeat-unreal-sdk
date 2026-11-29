@@ -204,6 +204,17 @@ bool FHapbeatFireDeliveryTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("negative is 0"), Packets[2], FHapbeatProtocol::BuildPlay(SeqOf(Packets[2]), TEXT("test-kit.one_shot"), Target, 0, 0.0f, 0.0f));
 	}
 
+	// A stream's gain follows the same rule: no upper limit, non-finite / negative = 0.
+	UHapbeatStreamPlayback* Gains = NewObject<UHapbeatStreamPlayback>(Sub);
+	Gains->Init(2.0f, 1.5f);
+	TestEqual(TEXT("stream gain 3 kept"), Gains->GetGain(), 3.0f);
+	Gains->ApplyGainModulation(2.5f);
+	TestEqual(TEXT("modulated stream gain 5 kept"), Gains->GetGain(), 5.0f);
+	Gains->ApplyGainModulation(std::numeric_limits<float>::quiet_NaN());
+	TestEqual(TEXT("NaN stream gain is 0"), Gains->GetGain(), 0.0f);
+	Gains->ApplyGainModulation(-1.0f);
+	TestEqual(TEXT("negative stream gain is 0"), Gains->GetGain(), 0.0f);
+
 	Sub->CommandPacketSinkForAutomationTest = nullptr;
 	UHapbeatDelivery::ResetForTests();
 	return true;
